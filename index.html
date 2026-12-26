@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none';">
+  <title>RailExit — Offline Railway Config as Code (Jan 1, 2027) Pre-Cutover Auditor</title>
+  <meta name="description" content="Railway stops reading legacy railway.json and railway.toml files on Jan 1, 2027. Audit file-only settings offline, catch dashboard drift risks, and generate the safe official CLI cutover sequence with zero upload.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RailExit — Offline Railway Config as Code (Jan 1, 2027) Pre-Cutover Auditor">
+  <meta property="og:description" content="Railway stops reading legacy railway.json and railway.toml files on Jan 1, 2027. Audit file-only settings offline, catch dashboard drift risks, and generate the safe official CLI cutover sequence with zero upload.">
+  <meta property="og:image" content="assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="assets/og-image.png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge-row">
+      <span class="badge ok">100% Offline • Strict CSP (connect-src 'none')</span>
+      <span class="badge err">Legacy Hard Cutoff: Jan 1, 2027 (No Timezone Specified)</span>
+      <span class="badge warn">Official Replacement: .railway/railway.ts (GA)</span>
+    </div>
+
+    <h1>Audit railway.json &amp; railway.toml Before Railway's Jan 1, 2027 Cutoff</h1>
+    <p class="sub">
+      Railway deprecated Config as Code (<code>railway.json</code> / <code>railway.toml</code>): new services cannot use it, and legacy services stop reading these files on <strong>2027-01-01</strong> (extended from an earlier 2026-12-01 CLI warning; no timezone specified). Drop your config files locally to spot file-only settings that could stop applying without failing builds, preview <code>.railway/railway.ts</code>, and run the official CLI cutover safely.
+    </p>
+
+    <div class="info-grid">
+      <div class="card">
+        <h3>What Actually Happens After Jan 1, 2027</h3>
+        <p>Per Railway staff (Dec 4, 2026), deployments will <strong>not</strong> fail — Railway simply stops reading <code>railway.json</code>/<code>railway.toml</code> and applies only settings already saved on the service. Settings that existed <em>only</em> in the file stop taking effect; matching settings saved on the service keep working.</p>
+      </div>
+      <div class="card">
+        <h3>Official CLI Migration Tool Exists</h3>
+        <p>Railway provides <code>railway config migrate</code> to generate <code>.railway/railway.ts</code> (GA; <code>.py</code> and <code>.go</code> are beta). Always follow the official order: migrate → <code>cutover</code> → <code>plan</code>/<code>apply</code>, and <strong>do not delete old files before cutover</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Zero-Upload Monorepo Pre-Check</h3>
+        <p>Audit private <code>startCommand</code>, <code>preDeployCommand</code>, <code>healthcheckPath</code>, and <code>dockerfilePath</code> values 100% locally in your browser with strict CSP <code>connect-src 'none'</code>.</p>
+      </div>
+    </div>
+
+    <div class="notice">
+      <strong>Official Cutover Sequence:</strong>
+      <pre class="cmd">1. railway config migrate          # discovers railway.json / railway.toml → generates .railway/railway.ts
+2. railway config migrate cutover  # switches legacy service to IaC (do NOT delete old files first)
+3. railway plan &amp;&amp; railway apply   # verify diff before removing deprecated files</pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">1. Paste or Select <code>railway.toml</code> / <code>railway.json</code></h3>
+        <textarea id="cfgInput" placeholder="Paste railway.toml or railway.json here..."></textarea>
+        <div class="btn-row">
+          <button id="btnSampleToml" class="primary" type="button">Load Sample railway.toml</button>
+          <button id="btnSampleJson" type="button">Load Sample railway.json</button>
+          <button id="btnAudit" type="button">Audit Offline</button>
+          <label class="btn" style="margin:0;">
+            Select File(s)
+            <input id="fileInput" type="file" accept=".toml,.json,.txt" multiple style="display:none">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">2. Preview <code>.railway/railway.ts</code> Outline</h3>
+        <textarea id="tsPreview" readonly placeholder="Audit a config file to preview its .railway/railway.ts outline..."></textarea>
+        <div class="btn-row">
+          <button id="btnExportMd" class="primary" type="button">Export Cutover Checklist (.md)</button>
+          <button id="btnExportCsv" type="button">Export Risk Matrix CSV (Pro)</button>
+          <button id="btnExportIcs" type="button">Export Jan 1 .ics (Pro)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="k">Files Audited</div><div id="stFiles" class="v">0</div></div>
+      <div class="stat"><div class="k">Settings Found</div><div id="stTotal" class="v">0</div></div>
+      <div class="stat err"><div class="k">High-Impact Settings</div><div id="stHigh" class="v">0</div></div>
+      <div class="stat warn"><div class="k">Medium-Impact</div><div id="stMed" class="v">0</div></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">3. File-Only Setting Exposure Audit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Setting</th>
+              <th>Value</th>
+              <th>Risk</th>
+              <th>If Not Saved on Service After 2027-01-01</th>
+            </tr>
+          </thead>
+          <tbody id="riskTableBody">
+            <tr><td colspan="5" style="text-align:center;color:#9fb0d6;padding:22px;">Load a sample or drop your local railway.json / railway.toml to audit offline.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pro-box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <strong style="font-size:15px;color:#fbbf24;">RailExit Pro Offline Kit — $19 One-Time</strong>
+          <p style="margin:4px 0 0;font-size:13px;color:#cbd5e1;">
+            Free mode audits single config files, previews `.railway/railway.ts`, and exports a Markdown cutover checklist. Unlock Pro for monorepo multi-file batch auditing, CSV risk matrix, and `.ics` cutoff reminder.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="unlockInput" type="text" placeholder="RAIL-PRO-XXXX" style="width:170px;">
+          <button id="btnUnlock" class="amber" type="button">Unlock Pro</button>
+        </div>
+      </div>
+      <div id="proStatus" style="margin-top:8px;font-size:12px;color:#9fb0d6;">Free tier active (single config file per run).</div>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary>Why did I see 2026-12-01 in CLI warnings vs 2027-01-01 in Railway docs?</summary>
+        <p>Railway CLI v5.77.0 and an August changelog initially listed 2026-12-01, and Railway later extended the hard cutoff for legacy services to 2027-01-01 (no timezone specified) in docs and Central Station replies.</p>
+      </details>
+      <details>
+        <summary>Will my deployment fail on Jan 1, 2027 if I still have railway.toml?</summary>
+        <p>Per Railway staff (Dec 4, 2026), deployments will not fail — Railway stops reading the file and applies only settings already saved on the service. Any setting that only lived in the file stops taking effect, while matching settings saved on the service continue working.</p>
+      </details>
+    </div>
+
+    <footer>
+      RailExit runs 100% locally in your browser with zero uploads. Independent tool — not affiliated with Railway.
+    </footer>
+  </div>
+
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/railexit.js"></script>
+</body>
+</html>
