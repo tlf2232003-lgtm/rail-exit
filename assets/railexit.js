@@ -224,9 +224,6 @@
     ].join('\r\n');
   }
 
-  function validateUnlockCode(code) {
-    return /^RAIL-PRO-[A-Z0-9]{4,16}$/i.test(String(code || '').trim());
-  }
 
   return {
     CONFIG: CONFIG,
@@ -237,8 +234,7 @@
     buildRailwayTsPreview: buildRailwayTsPreview,
     buildCutoverMd: buildCutoverMd,
     buildCsv: buildCsv,
-    buildIcs: buildIcs,
-    validateUnlockCode: validateUnlockCode
+    buildIcs: buildIcs
   };
 });
 
@@ -248,7 +244,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const api = window.RailExit;
     if (!api) return;
     const $ = function (id) { return document.getElementById(id); };
-    let unlocked = !!api.CONFIG.isPro;
+    let unlocked = (typeof window !== "undefined" && !!window.RAIL_EXIT_CONFIG && window.RAIL_EXIT_CONFIG.offlinePro === true);
     let lastAudit = null;
 
     function runAudit(fileObjs) {
@@ -304,8 +300,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (!files.length) return;
       const allowed = unlocked ? files : files.slice(0, 1);
       if (!unlocked && files.length > 1) {
-        $('proStatus').textContent = 'Free tier audits 1 config file at a time. Unlock Pro for monorepo multi-file batch audit.';
-        $('proStatus').style.color = '#fbbf24';
+        $('pro-feature-note').textContent = 'Free tier audits 1 config file at a time. Unlock Pro for monorepo multi-file batch audit.';
       }
       Promise.all(allowed.map(function (f) {
         return f.text().then(function (t) { return { name: f.name, text: t }; });
@@ -322,35 +317,50 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     $('btnExportCsv').addEventListener('click', function () {
       if (!lastAudit) return;
       if (!unlocked) {
-        $('proStatus').textContent = 'Multi-service CSV risk matrix is a Pro feature. Unlock with RAIL-PRO-XXXX.';
-        $('proStatus').style.color = '#fbbf24';
+        $('pro-feature-note').textContent = 'Multi-service CSV risk matrix is a Pro feature. Get the Pro offline package.';
         return;
       }
       dl('railexit-risk-matrix.csv', api.buildCsv(lastAudit), 'text/csv;charset=utf-8');
     });
     $('btnExportIcs').addEventListener('click', function () {
       if (!unlocked) {
-        $('proStatus').textContent = '.ics cutoff reminder is a Pro feature. Unlock with RAIL-PRO-XXXX.';
-        $('proStatus').style.color = '#fbbf24';
+        $('pro-feature-note').textContent = '.ics cutoff reminder is a Pro feature. Get the Pro offline package.';
         return;
       }
       dl('railway-cutoff-2027-01-01.ics', api.buildIcs(), 'text/calendar;charset=utf-8');
     });
 
-    $('btnUnlock').addEventListener('click', function () {
-      if (api.validateUnlockCode($('unlockInput').value)) {
-        unlocked = true;
-        $('proStatus').textContent = 'PRO UNLOCKED — Monorepo multi-file batch audit, CSV matrix & .ics reminder enabled.';
-        $('proStatus').style.color = '#34d399';
-      } else {
-        $('proStatus').textContent = 'Invalid code format. Expected RAIL-PRO-XXXX.';
-        $('proStatus').style.color = '#f87171';
-      }
-    });
 
-    if (unlocked) {
-      $('proStatus').textContent = 'PRO OFFLINE EDITION — Monorepo batch audit, CSV & .ics pre-unlocked.';
-      $('proStatus').style.color = '#34d399';
-    }
   });
 }
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.RAIL_EXIT_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
+})();
